@@ -3,6 +3,8 @@
 Aplikasi automasi Gemini AI dengan Web GUI dan fitur manajemen lengkap.
 
 > **Web GUI Ready** - Semua fitur utama bisa diakses langsung lewat browser, tanpa desktop Linux GUI.
+>
+> Panduan instalasi lengkap: lihat `INSTALL.md`.
 
 ## ✨ Fitur Utama
 
