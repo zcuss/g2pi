@@ -1,9 +1,35 @@
 const statusEl = document.getElementById('status');
 let loggedIn = false;
+const apiKeyInput = document.getElementById('api-key');
 
 function setStatus(msg, isError = false) {
   statusEl.textContent = msg;
   statusEl.style.color = isError ? '#ff8a8a' : '#9fb2dd';
+}
+
+function getApiKey() {
+  return (apiKeyInput?.value || '').trim();
+}
+
+function authHeaders(extra = {}) {
+  const headers = { ...extra };
+  const apiKey = getApiKey();
+  if (apiKey) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+  return headers;
+}
+
+function encAttr(str) {
+  return encodeURIComponent(String(str || ''));
+}
+
+function decAttr(str) {
+  try {
+    return decodeURIComponent(str || '');
+  } catch {
+    return String(str || '');
+  }
 }
 
 async function api(path, options = {}) {
@@ -16,9 +42,18 @@ async function api(path, options = {}) {
   });
 
   const text = await response.text();
-  const data = text ? JSON.parse(text) : {};
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { detail: text || `${response.status} ${response.statusText}` };
+  }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      loggedIn = false;
+      switchTab('login');
+    }
     throw new Error(data.detail || data.message || `${response.status} ${response.statusText}`);
   }
 
@@ -47,7 +82,7 @@ function esc(str) {
 
 async function checkLogin() {
   try {
-    await api('/admin/health');
+    await api('/admin/stats?time_range=24h');
     loggedIn = true;
     switchTab('dashboard');
     await refreshAll();
@@ -99,7 +134,7 @@ function extractChoiceContent(response) {
 async function generate(model, prompt) {
   return api('/v1/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       model,
       messages: [{ role: 'user', content: prompt }],
@@ -165,8 +200,8 @@ async function loadAccounts() {
       <td>${acc.cooldown_seconds || 0}s</td>
       <td>${acc.disabled ? 'Yes' : 'No'}</td>
       <td>
-        <button data-act="${acc.disabled ? 'enable' : 'disable'}" data-id="${esc(acc.id)}">${acc.disabled ? 'Enable' : 'Disable'}</button>
-        <button data-act="delete" data-id="${esc(acc.id)}" class="danger">Delete</button>
+        <button data-act="${acc.disabled ? 'enable' : 'disable'}" data-id="${encAttr(acc.id)}">${acc.disabled ? 'Enable' : 'Disable'}</button>
+        <button data-act="delete" data-id="${encAttr(acc.id)}" class="danger">Delete</button>
       </td>
     </tr>
   `).join('');
@@ -212,8 +247,8 @@ async function loadDomains() {
     <div class="row" style="justify-content:space-between;border-bottom:1px solid #2a3a5c;padding:6px 0;">
       <span>${esc(d.domain)} (${d.is_active ? 'active' : 'inactive'})</span>
       <span>
-        <button data-domain-toggle="${esc(d.domain)}" data-active="${d.is_active ? '1' : '0'}">${d.is_active ? 'Disable' : 'Enable'}</button>
-        <button data-domain-del="${esc(d.domain)}" class="danger">Delete</button>
+        <button data-domain-toggle="${encAttr(d.domain)}" data-active="${d.is_active ? '1' : '0'}">${d.is_active ? 'Disable' : 'Enable'}</button>
+        <button data-domain-del="${encAttr(d.domain)}" class="danger">Delete</button>
       </span>
     </div>
   `).join('');
@@ -264,7 +299,7 @@ async function loadGallery() {
     <div class="gallery-item">
       <img src="${item.url}" alt="${esc(item.filename)}" />
       <div>${esc(item.filename)} (${bytesToSize(item.size)})</div>
-      <button data-del-media="images" data-file="${esc(item.filename)}" class="danger">Delete</button>
+      <button data-del-media="images" data-file="${encAttr(item.filename)}" class="danger">Delete</button>
     </div>
   `);
 
@@ -272,7 +307,7 @@ async function loadGallery() {
     <div class="gallery-item">
       <video controls src="${item.url}"></video>
       <div>${esc(item.filename)} (${bytesToSize(item.size)})</div>
-      <button data-del-media="videos" data-file="${esc(item.filename)}" class="danger">Delete</button>
+      <button data-del-media="videos" data-file="${encAttr(item.filename)}" class="danger">Delete</button>
     </div>
   `);
 
@@ -291,6 +326,48 @@ async function loadLogs() {
   document.getElementById('logs-output').textContent = lines.join('\n') || 'Tidak ada log.';
 }
 
+async function loadAccountsConfig() {
+  const data = await api('/admin/accounts-config');
+  document.getElementById('accounts-config-json').value = JSON.stringify(data.accounts || [], null, 2);
+}
+
+async function saveAccountsConfig() {
+  const raw = document.getElementById('accounts-config-json').value;
+  const payload = JSON.parse(raw);
+  await api('/admin/accounts-config', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  await loadAccounts();
+}
+
+async function loadTaskHistory() {
+  const data = await api('/admin/task-history?limit=50');
+  const lines = (data.history || []).map((h) => {
+    const status = h.status || 'unknown';
+    const kind = h.type || 'task';
+    const progress = `${h.progress || 0}/${h.total || 0}`;
+    return `${kind} | ${status} | ${progress} | success=${h.success_count || 0} fail=${h.fail_count || 0} | id=${h.id || '-'}`;
+  });
+  document.getElementById('task-output').textContent = lines.join('\n') || 'Belum ada task.';
+}
+
+async function startAutoRegister() {
+  const n = Number(document.getElementById('register-count').value || '1');
+  await api('/admin/register/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ count: Math.max(1, n) }),
+  });
+  await loadTaskHistory();
+}
+
+async function checkLoginRefresh() {
+  await api('/admin/login/check', { method: 'POST' });
+  await loadTaskHistory();
+}
+
 async function refreshAll() {
   await Promise.allSettled([
     loadDashboard(),
@@ -299,6 +376,7 @@ async function refreshAll() {
     loadDomains(),
     loadGallery(),
     loadLogs(),
+    loadTaskHistory(),
   ]);
 }
 
@@ -364,7 +442,7 @@ function wireEvents() {
     const btn = e.target.closest('button[data-act]');
     if (!btn) return;
     try {
-      await accountAction(btn.dataset.act, btn.dataset.id);
+      await accountAction(btn.dataset.act, decAttr(btn.dataset.id));
       setStatus('Aksi account berhasil.');
     } catch (err) {
       setStatus(`Aksi account gagal: ${err.message}`, true);
@@ -412,11 +490,11 @@ function wireEvents() {
 
     try {
       if (toggleBtn) {
-        await toggleDomain(toggleBtn.dataset.domain, toggleBtn.dataset.active === '1');
+        await toggleDomain(decAttr(toggleBtn.dataset.domain), toggleBtn.dataset.active === '1');
         setStatus('Status domain diperbarui.');
       }
       if (delBtn) {
-        await deleteDomain(delBtn.dataset.domain);
+        await deleteDomain(decAttr(delBtn.dataset.domain));
         setStatus('Domain dihapus.');
       }
     } catch (err) {
@@ -437,7 +515,7 @@ function wireEvents() {
     const btn = e.target.closest('button[data-del-media]');
     if (!btn) return;
     try {
-      await deleteMedia(btn.dataset.delMedia, btn.dataset.file);
+      await deleteMedia(btn.dataset.delMedia, decAttr(btn.dataset.file));
       setStatus('Media dihapus.');
     } catch (err) {
       setStatus(`Hapus media gagal: ${err.message}`, true);
@@ -451,6 +529,59 @@ function wireEvents() {
     } catch (err) {
       setStatus(`Load logs gagal: ${err.message}`, true);
     }
+  });
+
+  document.getElementById('btn-load-accounts-config').addEventListener('click', async () => {
+    try {
+      await loadAccountsConfig();
+      setStatus('Accounts config dimuat.');
+    } catch (err) {
+      setStatus(`Load accounts config gagal: ${err.message}`, true);
+    }
+  });
+
+  document.getElementById('btn-save-accounts-config').addEventListener('click', async () => {
+    try {
+      await saveAccountsConfig();
+      setStatus('Accounts config tersimpan.');
+    } catch (err) {
+      setStatus(`Save accounts config gagal: ${err.message}`, true);
+    }
+  });
+
+  document.getElementById('btn-start-register').addEventListener('click', async () => {
+    try {
+      await startAutoRegister();
+      setStatus('Auto register dimulai.');
+    } catch (err) {
+      setStatus(`Auto register gagal: ${err.message}`, true);
+    }
+  });
+
+  document.getElementById('btn-check-login').addEventListener('click', async () => {
+    try {
+      await checkLoginRefresh();
+      setStatus('Check login refresh dipicu.');
+    } catch (err) {
+      setStatus(`Check login gagal: ${err.message}`, true);
+    }
+  });
+
+  document.getElementById('btn-load-tasks').addEventListener('click', async () => {
+    try {
+      await loadTaskHistory();
+      setStatus('Task history diperbarui.');
+    } catch (err) {
+      setStatus(`Load task history gagal: ${err.message}`, true);
+    }
+  });
+}
+
+if (apiKeyInput) {
+  const savedKey = localStorage.getItem('gemini_api_key') || '';
+  apiKeyInput.value = savedKey;
+  apiKeyInput.addEventListener('change', () => {
+    localStorage.setItem('gemini_api_key', getApiKey());
   });
 }
 

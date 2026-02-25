@@ -10,6 +10,7 @@
   <header class="topbar">
     <h1>Gemini Web Console</h1>
     <div class="topbar-actions">
+      <input id="api-key" type="password" placeholder="API Key (opsional)" />
       <button id="btn-refresh-all">Refresh All</button>
       <button id="btn-logout" class="danger">Logout</button>
     </div>
@@ -82,6 +83,13 @@
       <section id="tab-accounts" class="tab-pane">
         <h2>Accounts</h2>
         <div class="card stack">
+          <div class="row">
+            <input id="register-count" type="number" min="1" value="1" />
+            <button id="btn-start-register">Start Auto Register</button>
+            <button id="btn-check-login">Check Login Refresh</button>
+            <button id="btn-load-tasks">Load Task History</button>
+          </div>
+          <pre id="task-output" class="output"></pre>
           <button id="btn-load-accounts">Refresh Accounts</button>
           <div class="table-wrap">
             <table>
@@ -97,6 +105,12 @@
               <tbody id="accounts-body"></tbody>
             </table>
           </div>
+          <label for="accounts-config-json">Accounts Config JSON</label>
+          <div class="row">
+            <button id="btn-load-accounts-config">Load Accounts Config</button>
+            <button id="btn-save-accounts-config">Save Accounts Config</button>
+          </div>
+          <textarea id="accounts-config-json" rows="12" class="mono" placeholder="Accounts config JSON array..."></textarea>
         </div>
       </section>
 

@@ -40,6 +40,12 @@ body {
 .topbar-actions {
   display: flex;
   gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#api-key {
+  min-width: 220px;
 }
 
 .layout {
