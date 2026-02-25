@@ -14,7 +14,7 @@ Panduan ini untuk install project dari kondisi kosong sampai bisa dipakai di bro
 Jika sudah punya folder project ini, lewati langkah ini.
 
 ```bash
-git clone <URL-REPO-ANDA> g2pi-main
+git clone https://github.com/zcuss/g2pi.git g2pi-main
 cd g2pi-main
 ```
 
