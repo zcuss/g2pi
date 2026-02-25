@@ -137,6 +137,16 @@ Fitur auto register/login akun menjalankan browser otomatis via:
 
 Pastikan Chrome/Chromium terpasang di OS.
 
+Jika binary browser tidak terdeteksi otomatis, set path manual di `.env`:
+
+```env
+BROWSER_PATH=/usr/bin/chromium
+```
+
+Alternatif env yang juga didukung:
+- `CHROME_PATH`
+- `CHROMIUM_PATH`
+
 Di Linux, path browser umum yang dideteksi otomatis:
 - `/usr/bin/chromium`
 - `/usr/bin/chromium-browser`
@@ -169,4 +179,3 @@ PORT=8080
 ### Auto-register gagal di Linux server
 - Pastikan Chrome/Chromium terpasang.
 - Aktifkan headless dari Settings jika environment tanpa display.
-

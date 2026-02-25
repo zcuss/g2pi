@@ -2,6 +2,8 @@
 Login otomatis Gemini（ undetected-chromedriver）
 ，
 """
+import os
+import shutil
 import random
 import string
 import time
@@ -21,6 +23,35 @@ from core.base_task_service import TaskCancelledError
 AUTH_HOME_URL = "https://auth.business.gemini.google/"
 LOGIN_URL = "https://auth.business.gemini.google/login?continueUrl=https:%2F%2Fbusiness.gemini.google%2F&wiffid=CAoSJDIwNTlhYzBjLTVlMmMtNGUxZS1hY2JkLThmOGY2ZDE0ODM1Mg"
 DEFAULT_XSRF_TOKEN = "KdLRzKwwBTD5wo8nUollAbY6cW0"
+
+def _find_chromium_path() -> Optional[str]:
+    """Cari executable browser Chromium/Chrome untuk UC engine."""
+    env_path = (
+        os.getenv("BROWSER_PATH", "").strip()
+        or os.getenv("CHROME_PATH", "").strip()
+        or os.getenv("CHROMIUM_PATH", "").strip()
+    )
+    if env_path and os.path.isfile(env_path) and os.access(env_path, os.X_OK):
+        return env_path
+
+    for binary in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"):
+        found = shutil.which(binary)
+        if found and os.path.isfile(found) and os.access(found, os.X_OK):
+            return found
+
+    for path in (
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+        "/usr/bin/google-chrome",
+        "/usr/bin/google-chrome-stable",
+        "/snap/bin/chromium",
+        "/opt/google/chrome/chrome",
+        "/usr/local/bin/chromium",
+        "/usr/local/bin/google-chrome",
+    ):
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    return None
 
 
 class GeminiAutomationUC:
@@ -96,6 +127,11 @@ class GeminiAutomationUC:
         # User-Agent
         if self.user_agent:
             options.add_argument(f"--user-agent={self.user_agent}")
+
+        # Browser executable override (opsional)
+        browser_path = _find_chromium_path()
+        if browser_path:
+            options.binary_location = browser_path
 
         # （undetected-chromedriver ）
         self.driver = uc.Chrome(

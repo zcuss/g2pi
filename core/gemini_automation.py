@@ -6,6 +6,7 @@ import json
 import random
 import string
 import time
+import shutil
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import quote
@@ -24,11 +25,31 @@ CHROMIUM_PATHS = [
     "/usr/bin/chromium-browser",
     "/usr/bin/google-chrome",
     "/usr/bin/google-chrome-stable",
+    "/snap/bin/chromium",
+    "/opt/google/chrome/chrome",
+    "/usr/local/bin/chromium",
+    "/usr/local/bin/google-chrome",
 ]
 
 
 def _find_chromium_path() -> Optional[str]:
     """Cari path browser Chromium/Chrome yang tersedia"""
+    # Prioritas 1: explicit env override
+    env_path = (
+        os.getenv("BROWSER_PATH", "").strip()
+        or os.getenv("CHROME_PATH", "").strip()
+        or os.getenv("CHROMIUM_PATH", "").strip()
+    )
+    if env_path and os.path.isfile(env_path) and os.access(env_path, os.X_OK):
+        return env_path
+
+    # Prioritas 2: PATH lookup
+    for binary in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"):
+        found = shutil.which(binary)
+        if found and os.path.isfile(found) and os.access(found, os.X_OK):
+            return found
+
+    # Prioritas 3: fixed known locations
     for path in CHROMIUM_PATHS:
         if os.path.isfile(path) and os.access(path, os.X_OK):
             return path
