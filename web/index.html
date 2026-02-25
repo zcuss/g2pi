@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Web Console</title>
+  <link rel="stylesheet" href="/web/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Gemini Web Console</h1>
+    <div class="topbar-actions">
+      <button id="btn-refresh-all">Refresh All</button>
+      <button id="btn-logout" class="danger">Logout</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+      <button class="nav-btn" data-tab="chat">Chat</button>
+      <button class="nav-btn" data-tab="image">Image</button>
+      <button class="nav-btn" data-tab="video">Video</button>
+      <button class="nav-btn" data-tab="accounts">Accounts</button>
+      <button class="nav-btn" data-tab="settings">Settings</button>
+      <button class="nav-btn" data-tab="domains">Domains</button>
+      <button class="nav-btn" data-tab="gallery">Gallery</button>
+      <button class="nav-btn" data-tab="logs">Logs</button>
+    </aside>
+
+    <section class="content">
+      <div id="status" class="status">Ready.</div>
+
+      <section id="tab-login" class="tab-pane show">
+        <div class="card small">
+          <h2>Login Admin</h2>
+          <form id="login-form" class="stack">
+            <label for="admin-key">ADMIN_KEY</label>
+            <input id="admin-key" type="password" autocomplete="current-password" required />
+            <button type="submit">Login</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-dashboard" class="tab-pane">
+        <h2>Dashboard</h2>
+        <div class="cards" id="dashboard-cards"></div>
+      </section>
+
+      <section id="tab-chat" class="tab-pane">
+        <h2>Chat</h2>
+        <div class="card stack">
+          <label for="chat-model">Model</label>
+          <input id="chat-model" value="gemini-2.0-flash-exp" />
+          <label for="chat-prompt">Prompt</label>
+          <textarea id="chat-prompt" rows="5" placeholder="Tulis prompt..."></textarea>
+          <button id="btn-chat">Generate</button>
+          <pre id="chat-output" class="output"></pre>
+        </div>
+      </section>
+
+      <section id="tab-image" class="tab-pane">
+        <h2>Image</h2>
+        <div class="card stack">
+          <label for="image-prompt">Prompt</label>
+          <textarea id="image-prompt" rows="4" placeholder="Deskripsi gambar..."></textarea>
+          <button id="btn-image">Generate Image</button>
+          <div id="image-output" class="output"></div>
+        </div>
+      </section>
+
+      <section id="tab-video" class="tab-pane">
+        <h2>Video</h2>
+        <div class="card stack">
+          <label for="video-prompt">Prompt</label>
+          <textarea id="video-prompt" rows="4" placeholder="Deskripsi video..."></textarea>
+          <button id="btn-video">Generate Video</button>
+          <div id="video-output" class="output"></div>
+        </div>
+      </section>
+
+      <section id="tab-accounts" class="tab-pane">
+        <h2>Accounts</h2>
+        <div class="card stack">
+          <button id="btn-load-accounts">Refresh Accounts</button>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Status</th>
+                  <th>Cooldown</th>
+                  <th>Disabled</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="accounts-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="tab-pane">
+        <h2>Settings</h2>
+        <div class="card stack">
+          <div class="row">
+            <button id="btn-load-settings">Load Settings</button>
+            <button id="btn-save-settings">Save Settings</button>
+          </div>
+          <textarea id="settings-json" rows="18" class="mono" placeholder="Settings JSON..."></textarea>
+        </div>
+      </section>
+
+      <section id="tab-domains" class="tab-pane">
+        <h2>Domains</h2>
+        <div class="card stack">
+          <div class="row">
+            <input id="new-domain" placeholder="example.com" />
+            <button id="btn-add-domain">Add Domain</button>
+            <button id="btn-load-domains">Refresh</button>
+          </div>
+          <div id="domains-list" class="output"></div>
+        </div>
+      </section>
+
+      <section id="tab-gallery" class="tab-pane">
+        <h2>Gallery</h2>
+        <div class="card stack">
+          <button id="btn-load-gallery">Refresh Gallery</button>
+          <div id="gallery-list" class="gallery"></div>
+        </div>
+      </section>
+
+      <section id="tab-logs" class="tab-pane">
+        <h2>Logs</h2>
+        <div class="card stack">
+          <button id="btn-load-logs">Refresh Logs</button>
+          <pre id="logs-output" class="output"></pre>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="/web/app.js"></script>
+</body>
+</html>
